@@ -1,5 +1,5 @@
+import { auth } from "@/auth";
 import { hasDatabase } from "@/lib/db";
-import { ACTOR } from "@/lib/actor";
 import { setKpiQuarterNote } from "@/lib/verbeterplanning/kpis";
 import { setKpiNoteBodySchema } from "@/lib/verbeterplanning/schema";
 import { verbeterplanningErrorResponse } from "@/lib/verbeterplanning/errors";
@@ -9,6 +9,11 @@ interface RouteContext {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const session = await auth();
+  if (!session?.user?.email) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   if (!hasDatabase()) {
     return Response.json({ error: "Database not configured" }, { status: 503 });
   }
@@ -28,7 +33,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   try {
-    await setKpiQuarterNote(id, ACTOR, parsed.data.quarterIndex, parsed.data.note);
+    await setKpiQuarterNote(id, session.user.email, parsed.data.quarterIndex, parsed.data.note);
     return Response.json(parsed.data);
   } catch (error) {
     return verbeterplanningErrorResponse(error);

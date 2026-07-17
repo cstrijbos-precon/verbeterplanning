@@ -1,10 +1,15 @@
+import { auth } from "@/auth";
 import { hasDatabase } from "@/lib/db";
-import { ACTOR } from "@/lib/actor";
 import { verbeterplanningErrorResponse } from "@/lib/verbeterplanning/errors";
 import { createProject } from "@/lib/verbeterplanning/projects";
 import { createProjectBodySchema } from "@/lib/verbeterplanning/schema";
 
 export async function POST(request: Request) {
+  const session = await auth();
+  if (!session?.user?.email) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   if (!hasDatabase()) {
     return Response.json({ error: "Database not configured" }, { status: 503 });
   }
@@ -22,7 +27,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const project = await createProject(ACTOR, parsed.data);
+    const project = await createProject(session.user.email, parsed.data);
     return Response.json(project, { status: 201 });
   } catch (error) {
     return verbeterplanningErrorResponse(error);

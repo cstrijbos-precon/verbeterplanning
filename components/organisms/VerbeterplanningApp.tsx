@@ -1,18 +1,24 @@
 "use client";
 
+import { signOut, useSession } from "next-auth/react";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import StatusLegendDot from "@/components/atoms/StatusLegendDot";
 import AgendaTab from "@/components/organisms/AgendaTab";
 import TimelineTable from "@/components/organisms/TimelineTable";
 import VerbeterplanningExportBar from "@/components/organisms/VerbeterplanningExportBar";
 import WijzigTab from "@/components/organisms/WijzigTab";
+import { guardActions } from "@/hooks/verbeterplanning/guard-actions";
 import { useVerbeterplanning } from "@/hooks/useVerbeterplanning";
 
 type Tab = "tijdlijn" | "agenda" | "wijzig";
 
 export default function VerbeterplanningApp() {
-  const { board, hydrated, loadError, refresh, ...actions } =
+  const { board, hydrated, loadError, refresh, ...rawActions } =
     useVerbeterplanning();
+  const { data: session, status: sessionStatus } = useSession();
+  const canEdit = sessionStatus === "authenticated";
+  const actions = guardActions(rawActions, canEdit);
   const [tab, setTab] = useState<Tab>("tijdlijn");
   const [collapseSignal, setCollapseSignal] = useState(0);
 
@@ -51,12 +57,46 @@ export default function VerbeterplanningApp() {
             Tijdlijn &amp; Voortgang · Klaar voor de toekomst
           </div>
         </div>
-        <VerbeterplanningExportBar
-          board={board}
-          onCollapseAll={collapseAll}
-          onRefresh={() => void refresh()}
-        />
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <VerbeterplanningExportBar
+            board={board}
+            onCollapseAll={collapseAll}
+            onRefresh={() => void refresh()}
+          />
+          {canEdit ? (
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => void signOut({ callbackUrl: "/" })}
+            >
+              Uitloggen ({session?.user?.email})
+            </button>
+          ) : (
+            <Link href="/login" className="btn-outline" style={{ textDecoration: "none" }}>
+              Inloggen om te bewerken
+            </Link>
+          )}
+        </div>
       </header>
+
+      {!canEdit && (
+        <div
+          style={{
+            background: "var(--amber-bg)",
+            color: "var(--amber)",
+            fontSize: 12,
+            fontWeight: 700,
+            padding: "8px 28px",
+            textAlign: "center",
+          }}
+        >
+          Je bekijkt deze pagina alleen-lezen —{" "}
+          <Link href="/login" style={{ color: "var(--amber)" }}>
+            log in
+          </Link>{" "}
+          om te kunnen bewerken.
+        </div>
+      )}
 
       <div className="tabs">
         <button

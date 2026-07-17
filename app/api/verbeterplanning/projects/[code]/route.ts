@@ -1,5 +1,5 @@
+import { auth } from "@/auth";
 import { hasDatabase } from "@/lib/db";
-import { ACTOR } from "@/lib/actor";
 import { verbeterplanningErrorResponse } from "@/lib/verbeterplanning/errors";
 import { updateProjectMeta } from "@/lib/verbeterplanning/projects";
 import { updateProjectMetaBodySchema } from "@/lib/verbeterplanning/schema";
@@ -9,6 +9,11 @@ interface RouteContext {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const session = await auth();
+  if (!session?.user?.email) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   if (!hasDatabase()) {
     return Response.json({ error: "Database not configured" }, { status: 503 });
   }
@@ -28,7 +33,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   try {
-    const project = await updateProjectMeta(code, ACTOR, parsed.data);
+    const project = await updateProjectMeta(code, session.user.email, parsed.data);
     return Response.json(project);
   } catch (error) {
     return verbeterplanningErrorResponse(error);

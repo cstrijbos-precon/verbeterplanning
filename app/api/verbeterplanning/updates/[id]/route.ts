@@ -1,3 +1,4 @@
+import { auth } from "@/auth";
 import { hasDatabase } from "@/lib/db";
 import { verbeterplanningErrorResponse } from "@/lib/verbeterplanning/errors";
 import { deleteUpdate, editUpdate } from "@/lib/verbeterplanning/updates";
@@ -8,6 +9,11 @@ interface RouteContext {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const session = await auth();
+  if (!session?.user?.email) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   if (!hasDatabase()) {
     return Response.json({ error: "Database not configured" }, { status: 503 });
   }
@@ -35,6 +41,11 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
+  const session = await auth();
+  if (!session?.user?.email) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   if (!hasDatabase()) {
     return Response.json({ error: "Database not configured" }, { status: 503 });
   }
