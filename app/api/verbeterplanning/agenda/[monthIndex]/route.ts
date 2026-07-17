@@ -1,0 +1,40 @@
+import { hasDatabase } from "@/lib/db";
+import { ACTOR } from "@/lib/actor";
+import { setAgendaField } from "@/lib/verbeterplanning/agenda";
+import { agendaMonthIndexSchema, setAgendaFieldBodySchema } from "@/lib/verbeterplanning/schema";
+import { verbeterplanningErrorResponse } from "@/lib/verbeterplanning/errors";
+
+interface RouteContext {
+  params: Promise<{ monthIndex: string }>;
+}
+
+export async function PATCH(request: Request, context: RouteContext) {
+  if (!hasDatabase()) {
+    return Response.json({ error: "Database not configured" }, { status: 503 });
+  }
+
+  const { monthIndex: monthIndexParam } = await context.params;
+  const monthIndexParsed = agendaMonthIndexSchema.safeParse(monthIndexParam);
+  if (!monthIndexParsed.success) {
+    return Response.json({ error: "Invalid monthIndex" }, { status: 400 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const parsed = setAgendaFieldBodySchema.safeParse(body);
+  if (!parsed.success) {
+    return Response.json({ error: "Validation failed" }, { status: 400 });
+  }
+
+  try {
+    const entry = await setAgendaField(monthIndexParsed.data, ACTOR, parsed.data);
+    return Response.json(entry);
+  } catch (error) {
+    return verbeterplanningErrorResponse(error);
+  }
+}

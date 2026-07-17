@@ -1,0 +1,36 @@
+import { hasDatabase } from "@/lib/db";
+import { ACTOR } from "@/lib/actor";
+import { verbeterplanningErrorResponse } from "@/lib/verbeterplanning/errors";
+import { createUpdate } from "@/lib/verbeterplanning/updates";
+import { createUpdateBodySchema } from "@/lib/verbeterplanning/schema";
+
+interface RouteContext {
+  params: Promise<{ code: string }>;
+}
+
+export async function POST(request: Request, context: RouteContext) {
+  if (!hasDatabase()) {
+    return Response.json({ error: "Database not configured" }, { status: 503 });
+  }
+
+  const { code } = await context.params;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const parsed = createUpdateBodySchema.safeParse(body);
+  if (!parsed.success) {
+    return Response.json({ error: "Validation failed" }, { status: 400 });
+  }
+
+  try {
+    const update = await createUpdate(code, ACTOR, parsed.data.text);
+    return Response.json(update, { status: 201 });
+  } catch (error) {
+    return verbeterplanningErrorResponse(error);
+  }
+}

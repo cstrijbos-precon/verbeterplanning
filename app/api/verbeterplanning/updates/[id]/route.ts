@@ -1,0 +1,50 @@
+import { hasDatabase } from "@/lib/db";
+import { verbeterplanningErrorResponse } from "@/lib/verbeterplanning/errors";
+import { deleteUpdate, editUpdate } from "@/lib/verbeterplanning/updates";
+import { editUpdateBodySchema } from "@/lib/verbeterplanning/schema";
+
+interface RouteContext {
+  params: Promise<{ id: string }>;
+}
+
+export async function PATCH(request: Request, context: RouteContext) {
+  if (!hasDatabase()) {
+    return Response.json({ error: "Database not configured" }, { status: 503 });
+  }
+
+  const { id } = await context.params;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const parsed = editUpdateBodySchema.safeParse(body);
+  if (!parsed.success) {
+    return Response.json({ error: "Validation failed" }, { status: 400 });
+  }
+
+  try {
+    const update = await editUpdate(id, parsed.data.text);
+    return Response.json(update);
+  } catch (error) {
+    return verbeterplanningErrorResponse(error);
+  }
+}
+
+export async function DELETE(_request: Request, context: RouteContext) {
+  if (!hasDatabase()) {
+    return Response.json({ error: "Database not configured" }, { status: 503 });
+  }
+
+  const { id } = await context.params;
+
+  try {
+    await deleteUpdate(id);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return verbeterplanningErrorResponse(error);
+  }
+}
