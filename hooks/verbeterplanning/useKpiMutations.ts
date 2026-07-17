@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   findProjectAndKpi,
   updateKpi as updateKpiInBoard,
@@ -14,18 +14,28 @@ import {
 } from "@/lib/verbeterplanning/constants";
 import type { VerbeterplanningBoard } from "@/lib/verbeterplanning/types";
 import * as client from "@/services/verbeterplanning-client";
+import type { SaveStatus } from "@/hooks/verbeterplanning/useAgendaMutations";
 
 type SetBoard = React.Dispatch<
   React.SetStateAction<VerbeterplanningBoard | null>
 >;
 
+interface PendingNoteSave {
+  id: string;
+  quarterIndex: number;
+  note: string;
+}
+
 const NOTE_DEBOUNCE_MS = 1500;
+const SAVED_MESSAGE_MS = 2000;
 
 export function useKpiMutations(
   board: VerbeterplanningBoard | null,
   setBoard: SetBoard,
 ) {
   const noteTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const failedNoteSaves = useRef(new Map<string, PendingNoteSave>());
+  const [noteSaveStatus, setNoteSaveStatus] = useState<SaveStatus>("idle");
 
   useEffect(() => {
     const timers = noteTimers.current;
@@ -33,6 +43,28 @@ export function useKpiMutations(
       for (const timer of timers.values()) clearTimeout(timer);
     };
   }, []);
+
+  const performNoteSave = useCallback(async (id: string, quarterIndex: number, note: string) => {
+    const key = `${id}-${quarterIndex}`;
+    setNoteSaveStatus("saving");
+    try {
+      await client.setKpiNote(id, quarterIndex, note);
+      failedNoteSaves.current.delete(key);
+      setNoteSaveStatus(failedNoteSaves.current.size > 0 ? "error" : "saved");
+      if (failedNoteSaves.current.size === 0) {
+        setTimeout(() => setNoteSaveStatus((prev) => (prev === "saved" ? "idle" : prev)), SAVED_MESSAGE_MS);
+      }
+    } catch {
+      failedNoteSaves.current.set(key, { id, quarterIndex, note });
+      setNoteSaveStatus("error");
+    }
+  }, []);
+
+  const retryKpiNoteSaves = useCallback(() => {
+    for (const item of failedNoteSaves.current.values()) {
+      void performNoteSave(item.id, item.quarterIndex, item.note);
+    }
+  }, [performNoteSave]);
 
   const addKpi = useCallback(
     async (code: string, type: KpiType, description?: string) => {
@@ -156,11 +188,11 @@ export function useKpiMutations(
         timerKey,
         setTimeout(() => {
           noteTimers.current.delete(timerKey);
-          void client.setKpiNote(id, quarterIndex, note);
+          void performNoteSave(id, quarterIndex, note);
         }, NOTE_DEBOUNCE_MS),
       );
     },
-    [setBoard],
+    [setBoard, performNoteSave],
   );
 
   const flushKpiNote = useCallback(
@@ -171,9 +203,9 @@ export function useKpiMutations(
         clearTimeout(existing);
         noteTimers.current.delete(timerKey);
       }
-      void client.setKpiNote(id, quarterIndex, note);
+      void performNoteSave(id, quarterIndex, note);
     },
-    [],
+    [performNoteSave],
   );
 
   return {
@@ -183,5 +215,7 @@ export function useKpiMutations(
     cycleKpiStatus,
     updateKpiNote,
     flushKpiNote,
+    kpiNoteSaveStatus: noteSaveStatus,
+    retryKpiNoteSaves,
   };
 }

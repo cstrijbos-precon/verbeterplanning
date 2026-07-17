@@ -72,6 +72,8 @@ export default function ProjectDetailPanel({
         onBlurKpiNote={(kpiId, quarterIndex, note) =>
           actions.flushKpiNote(kpiId, quarterIndex, note)
         }
+        noteSaveStatus={actions.kpiNoteSaveStatus}
+        onRetryNoteSaves={actions.retryKpiNoteSaves}
       />
 
       <div className="kpi-block">

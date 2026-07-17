@@ -1,6 +1,7 @@
 "use client";
 
 import KpiQuarterCell from "@/components/molecules/KpiQuarterCell";
+import type { SaveStatus } from "@/hooks/verbeterplanning/useAgendaMutations";
 import {
   KPI_QUARTERS,
   type KpiType,
@@ -19,7 +20,15 @@ interface KpiTrackingBlockProps {
   onCycleKpiStatus: (kpiId: string, quarterIndex: number) => void;
   onChangeKpiNote: (kpiId: string, quarterIndex: number, note: string) => void;
   onBlurKpiNote: (kpiId: string, quarterIndex: number, note: string) => void;
+  noteSaveStatus: SaveStatus;
+  onRetryNoteSaves: () => void;
 }
+
+const STATUS_LABEL: Record<string, { text: string; color: string }> = {
+  saving: { text: "Opslaan…", color: "var(--muted)" },
+  saved: { text: "✓ Opgeslagen", color: "var(--green)" },
+  error: { text: "⚠ Opmerking opslaan mislukt", color: "var(--red)" },
+};
 
 export default function KpiTrackingBlock({
   kpis,
@@ -29,11 +38,21 @@ export default function KpiTrackingBlock({
   onCycleKpiStatus,
   onChangeKpiNote,
   onBlurKpiNote,
+  noteSaveStatus,
+  onRetryNoteSaves,
 }: KpiTrackingBlockProps) {
+  const label = noteSaveStatus !== "idle" ? STATUS_LABEL[noteSaveStatus] : null;
+
   return (
     <div className="kpi-block">
       <div className="kpi-block-header">
         <span className="section-label">KPI-tracking</span>
+        {label && <span style={{ color: label.color, fontWeight: 700, fontSize: 11 }}>{label.text}</span>}
+        {noteSaveStatus === "error" && (
+          <button type="button" className="btn-sm danger" onClick={onRetryNoteSaves}>
+            Opnieuw proberen
+          </button>
+        )}
       </div>
 
       {kpis.length === 0 && (
