@@ -39,6 +39,7 @@ export interface Project {
   rg: string;
   kpi: string;
   group: Resultaatgebied;
+  archived: boolean;
   statuses: ProjectMonthStatusOrEmpty[]; // length MONTHS.length, index-aligned
   milestones: Milestone[];
   kpis: Kpi[];

@@ -50,7 +50,48 @@ export default function TimelineTable({
     });
   }, []);
 
-  const byGroup = groupProjects(projects);
+  const activeProjects = projects.filter((p) => !p.archived);
+  const archivedProjects = projects.filter((p) => p.archived);
+  const byGroup = groupProjects(activeProjects);
+
+  const renderProjectRows = (list: Project[]) =>
+    list.map((project) => (
+      <Fragment key={project.code}>
+        <ProjectRow
+          project={project}
+          milestonesVisible={expandedMilestones.has(project.code)}
+          onToggleMilestones={() => toggleMilestones(project.code)}
+          onRowClick={() =>
+            setOpenDetailCode((prev) =>
+              prev === project.code ? null : project.code,
+            )
+          }
+          onCycleStatus={(monthIndex) =>
+            void actions.cycleProjectStatus(project.code, monthIndex)
+          }
+        />
+        {expandedMilestones.has(project.code) &&
+          project.milestones.map((milestone) => (
+            <MilestoneRow
+              key={milestone.id}
+              milestone={milestone}
+              onCycleStatus={(monthIndex) =>
+                void actions.cycleMilestoneStatus(milestone.id, monthIndex)
+              }
+            />
+          ))}
+        <tr className="detail-row">
+          <td colSpan={MONTHS.length + 1}>
+            <ProjectDetailPanel
+              project={project}
+              isOpen={openDetailCode === project.code}
+              onClose={() => setOpenDetailCode(null)}
+              actions={actions}
+            />
+          </td>
+        </tr>
+      </Fragment>
+    ));
 
   return (
     <table id="timeline">
@@ -65,49 +106,18 @@ export default function TimelineTable({
               <tr className="group-row">
                 <td colSpan={MONTHS.length + 1}>{group}</td>
               </tr>
-              {groupProjects.map((project) => (
-                <Fragment key={project.code}>
-                  <ProjectRow
-                    project={project}
-                    milestonesVisible={expandedMilestones.has(project.code)}
-                    onToggleMilestones={() => toggleMilestones(project.code)}
-                    onRowClick={() =>
-                      setOpenDetailCode((prev) =>
-                        prev === project.code ? null : project.code,
-                      )
-                    }
-                    onCycleStatus={(monthIndex) =>
-                      void actions.cycleProjectStatus(project.code, monthIndex)
-                    }
-                  />
-                  {expandedMilestones.has(project.code) &&
-                    project.milestones.map((milestone) => (
-                      <MilestoneRow
-                        key={milestone.id}
-                        milestone={milestone}
-                        onCycleStatus={(monthIndex) =>
-                          void actions.cycleMilestoneStatus(
-                            milestone.id,
-                            monthIndex,
-                          )
-                        }
-                      />
-                    ))}
-                  <tr className="detail-row">
-                    <td colSpan={MONTHS.length + 1}>
-                      <ProjectDetailPanel
-                        project={project}
-                        isOpen={openDetailCode === project.code}
-                        onClose={() => setOpenDetailCode(null)}
-                        actions={actions}
-                      />
-                    </td>
-                  </tr>
-                </Fragment>
-              ))}
+              {renderProjectRows(groupProjects)}
             </Fragment>
           );
         })}
+        {archivedProjects.length > 0 && (
+          <Fragment key="archived">
+            <tr className="group-row archived-group-row">
+              <td colSpan={MONTHS.length + 1}>Afgeronde projecten</td>
+            </tr>
+            {renderProjectRows(archivedProjects)}
+          </Fragment>
+        )}
       </tbody>
     </table>
   );

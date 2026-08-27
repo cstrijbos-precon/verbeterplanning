@@ -83,6 +83,15 @@ export async function setProjectStatus(
   });
 }
 
+export async function setProjectArchived(
+  code: string,
+  archived: boolean,
+): Promise<ProjectMeta> {
+  return patchJson<ProjectMeta>(`/api/verbeterplanning/projects/${code}/archive`, {
+    archived,
+  });
+}
+
 export async function createMilestone(
   code: string,
   name: string,

@@ -17,6 +17,7 @@ interface ProjectMetaRow {
   rg: string;
   kpi: string;
   group: Resultaatgebied;
+  archived: boolean;
 }
 
 export interface ProjectMeta {
@@ -28,6 +29,7 @@ export interface ProjectMeta {
   rg: string;
   kpi: string;
   group: Resultaatgebied;
+  archived: boolean;
 }
 
 function mapRow(row: ProjectMetaRow): ProjectMeta {
@@ -40,6 +42,7 @@ function mapRow(row: ProjectMetaRow): ProjectMeta {
     rg: row.rg,
     kpi: row.kpi,
     group: row.group,
+    archived: row.archived,
   };
 }
 
@@ -88,7 +91,7 @@ export async function createProject(
       ${userEmail},
       ${userEmail}
     )
-    RETURNING code, title, mtlid, trekker, team, rg, kpi, "group"
+    RETURNING code, title, mtlid, trekker, team, rg, kpi, "group", archived
   `) as ProjectMetaRow[];
 
   const row = rows[0];
@@ -111,7 +114,7 @@ export async function updateProjectMeta(
   patch: UpdateProjectMetaInput,
 ): Promise<ProjectMeta> {
   const existingRows = (await sql`
-    SELECT code, title, mtlid, trekker, team, rg, kpi, "group" FROM verbeterplanning_projects WHERE code = ${code}
+    SELECT code, title, mtlid, trekker, team, rg, kpi, "group", archived FROM verbeterplanning_projects WHERE code = ${code}
   `) as ProjectMetaRow[];
   const existing = existingRows[0];
   if (!existing) throw new ProjectNotFoundError();
@@ -136,7 +139,28 @@ export async function updateProjectMeta(
       updated_by = ${userEmail},
       updated_at = now()
     WHERE code = ${code}
-    RETURNING code, title, mtlid, trekker, team, rg, kpi, "group"
+    RETURNING code, title, mtlid, trekker, team, rg, kpi, "group", archived
+  `) as ProjectMetaRow[];
+
+  const row = rows[0];
+  if (!row) throw new ProjectNotFoundError();
+  return mapRow(row);
+}
+
+export async function setProjectArchived(
+  code: string,
+  userEmail: string,
+  archived: boolean,
+): Promise<ProjectMeta> {
+  const archivedAt = archived ? new Date().toISOString() : null;
+  const rows = (await sql`
+    UPDATE verbeterplanning_projects SET
+      archived = ${archived},
+      archived_at = ${archivedAt},
+      updated_by = ${userEmail},
+      updated_at = now()
+    WHERE code = ${code}
+    RETURNING code, title, mtlid, trekker, team, rg, kpi, "group", archived
   `) as ProjectMetaRow[];
 
   const row = rows[0];

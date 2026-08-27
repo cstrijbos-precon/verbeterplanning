@@ -26,6 +26,7 @@ interface ProjectRow {
   rg: string;
   kpi: string;
   group: Resultaatgebied;
+  archived: boolean;
 }
 interface StatusRow {
   project_code: string;
@@ -88,7 +89,7 @@ export async function getBoard(): Promise<VerbeterplanningBoard> {
     updateRows,
     agendaRows,
   ] = (await Promise.all([
-    sql`SELECT code, title, mtlid, trekker, team, rg, kpi, "group" FROM verbeterplanning_projects ORDER BY "group", sort_order`,
+    sql`SELECT code, title, mtlid, trekker, team, rg, kpi, "group", archived FROM verbeterplanning_projects ORDER BY archived, "group", sort_order`,
     sql`SELECT project_code, month_index, status FROM verbeterplanning_project_status`,
     sql`SELECT id, project_code, name FROM verbeterplanning_milestones ORDER BY sort_order`,
     sql`SELECT milestone_id, month_index, status FROM verbeterplanning_milestone_status`,
@@ -201,6 +202,7 @@ export async function getBoard(): Promise<VerbeterplanningBoard> {
     rg: row.rg,
     kpi: row.kpi,
     group: row.group,
+    archived: row.archived,
     statuses:
       statusByProject.get(row.code) ??
       emptyArray(MONTHS.length, "" as ProjectMonthStatusOrEmpty),

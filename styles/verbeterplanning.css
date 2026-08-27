@@ -126,6 +126,9 @@
 
   tr.project-row { cursor: pointer; }
   tr.project-row:hover td { background: #EBF3F8 !important; }
+  tr.project-row.archived { opacity: .45; }
+  tr.project-row.archived:hover { opacity: .7; }
+  tr.group-row.archived-group-row td { background: var(--muted) !important; color: #fff !important; }
   tr.project-row td { padding: 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr.project-row td.project-name { padding: 8px 12px; border-right: 2px solid var(--orange); background: var(--white); min-width: 250px; max-width: 280px; }
   .proj-code { font-size: 10px; font-weight: 700; color: var(--orange); letter-spacing: 1px; display: block; }

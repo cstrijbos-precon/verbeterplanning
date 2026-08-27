@@ -92,5 +92,35 @@ export function useProjectMutations(
     [board, setBoard],
   );
 
-  return { addProject, editProjectMeta, cycleProjectStatus };
+  const setProjectArchived = useCallback(
+    async (code: string, archived: boolean) => {
+      const previous = board?.projects.find((p) => p.code === code)?.archived;
+
+      setBoard((prev) =>
+        prev ? updateProject(prev, code, (p) => ({ ...p, archived })) : prev,
+      );
+
+      try {
+        await client.setProjectArchived(code, archived);
+      } catch (error) {
+        setBoard((prev) =>
+          prev
+            ? updateProject(prev, code, (p) => ({
+                ...p,
+                archived: previous ?? p.archived,
+              }))
+            : prev,
+        );
+        throw error;
+      }
+    },
+    [board, setBoard],
+  );
+
+  return {
+    addProject,
+    editProjectMeta,
+    cycleProjectStatus,
+    setProjectArchived,
+  };
 }

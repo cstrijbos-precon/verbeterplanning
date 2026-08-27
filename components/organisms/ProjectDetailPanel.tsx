@@ -39,14 +39,25 @@ export default function ProjectDetailPanel({
             {project.team ? ` · Team: ${project.team}` : ""}
           </div>
         </div>
-        <button
-          type="button"
-          className="close-btn"
-          onClick={onClose}
-          aria-label="Sluiten"
-        >
-          ✕
-        </button>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <button
+            type="button"
+            className="btn-sm"
+            onClick={() =>
+              void actions.setProjectArchived(project.code, !project.archived)
+            }
+          >
+            {project.archived ? "↩ Herstellen" : "✓ Archiveren"}
+          </button>
+          <button
+            type="button"
+            className="close-btn"
+            onClick={onClose}
+            aria-label="Sluiten"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       {project.kpi && (

@@ -59,6 +59,12 @@ export const setProjectStatusBodySchema = z
   })
   .strict();
 
+export const setProjectArchivedBodySchema = z
+  .object({
+    archived: z.boolean(),
+  })
+  .strict();
+
 export const createMilestoneBodySchema = z
   .object({
     name: z.string().trim().min(1),

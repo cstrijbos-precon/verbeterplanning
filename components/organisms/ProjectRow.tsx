@@ -20,7 +20,11 @@ export default function ProjectRow({
   onCycleStatus,
 }: ProjectRowProps) {
   return (
-    <tr className="project-row" data-id={project.code} onClick={onRowClick}>
+    <tr
+      className={`project-row${project.archived ? " archived" : ""}`}
+      data-id={project.code}
+      onClick={onRowClick}
+    >
       <td className="project-name">
         <span className="proj-code">{project.code}</span>
         <span className="proj-title">{project.title}</span>
